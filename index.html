@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Rajput OSINT — Admin</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: -apple-system, 'Segoe UI', Roboto, sans-serif;
+  background: #0a0a0f; color: #e4e4ef;
+  min-height: 100vh; padding: 16px;
+}
+.container { max-width: 1100px; margin: 0 auto; }
+.card {
+  background: #14141f; border: 1px solid #262636;
+  border-radius: 12px; padding: 24px;
+}
+h1 { font-size: 22px; margin-bottom: 6px; color: #a78bfa; }
+h2 { font-size: 18px; margin-bottom: 16px; }
+.subtitle { color: #6b6b85; font-size: 13px; margin-bottom: 24px; }
+label { display: block; font-size: 12px; color: #a0a0b8; margin: 12px 0 4px; text-transform: uppercase; letter-spacing: 0.5px; }
+input, select, textarea {
+  width: 100%; padding: 10px 12px; background: #0f0f18;
+  border: 1px solid #2a2a3e; border-radius: 8px; color: #e4e4ef;
+  font-family: inherit; font-size: 14px;
+}
+textarea { font-family: ui-monospace, monospace; font-size: 13px; min-height: 70px; resize: vertical; }
+input:focus, select:focus, textarea:focus { outline: none; border-color: #a78bfa; }
+button {
+  padding: 10px 18px; border: none; border-radius: 8px;
+  font-size: 14px; font-weight: 600; cursor: pointer;
+  transition: opacity 0.15s;
+}
+button:hover { opacity: 0.85; }
+button:disabled { opacity: 0.4; cursor: not-allowed; }
+.btn-primary { background: #7c3aed; color: #fff; }
+.btn-secondary { background: #2a2a3e; color: #e4e4ef; }
+.btn-danger { background: #dc2626; color: #fff; }
+.btn-success { background: #16a34a; color: #fff; }
+.btn-sm { padding: 6px 12px; font-size: 12px; }
+#login-screen { max-width: 400px; margin: 80px auto; }
+#app-screen { display: none; }
+.header {
+  display: flex; justify-content: space-between; align-items: center;
+  margin-bottom: 24px;
+}
+.badge {
+  display: inline-block; padding: 3px 10px; border-radius: 20px;
+  font-size: 11px; font-weight: 600; text-transform: uppercase;
+}
+.badge-on { background: rgba(22, 163, 74, 0.15); color: #4ade80; }
+.badge-off { background: rgba(220, 38, 38, 0.15); color: #f87171; }
+.api-row {
+  background: #0f0f18; border: 1px solid #2a2a3e;
+  border-radius: 8px; padding: 14px 16px; margin-bottom: 10px;
+}
+.api-row-header {
+  display: flex; justify-content: space-between; align-items: center;
+  margin-bottom: 8px; flex-wrap: wrap; gap: 8px;
+}
+.api-name { font-weight: 600; color: #c4b5fd; }
+.api-meta { font-size: 12px; color: #6b6b85; word-break: break-all; }
+.api-actions { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
+.modal-bg {
+  display: none; position: fixed; inset: 0;
+  background: rgba(0,0,0,0.7); z-index: 100;
+  padding: 16px; overflow-y: auto;
+}
+.modal-bg.active { display: flex; align-items: flex-start; justify-content: center; padding-top: 40px; }
+.modal {
+  background: #14141f; border: 1px solid #2a2a3e;
+  border-radius: 12px; padding: 24px;
+  max-width: 640px; width: 100%;
+}
+.modal h2 { color: #a78bfa; }
+.modal-actions {
+  display: flex; gap: 10px; justify-content: flex-end; margin-top: 20px;
+}
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+@media (max-width: 600px) { .grid-2 { grid-template-columns: 1fr; } }
+pre {
+  background: #0a0a12; border: 1px solid #2a2a3e;
+  border-radius: 8px; padding: 12px; overflow-x: auto;
+  font-size: 12px; line-height: 1.5; max-height: 400px;
+}
+.toast {
+  position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
+  background: #1e1e2e; border: 1px solid #3a3a4e;
+  color: #e4e4ef; padding: 12px 24px; border-radius: 8px;
+  z-index: 200; font-size: 14px;
+}
+.toast-error { border-color: #dc2626; background: #2a1010; }
+</style>
+</head>
+<body>
+
+<div id="login-screen" class="card">
+  <h1>Rajput OSINT</h1>
+  <p class="subtitle">Super Admin Panel</p>
+  <label>Username</label>
+  <input id="login-user" autocomplete="username" value="admin">
+  <label>Password</label>
+  <input id="login-pass" type="password" autocomplete="current-password">
+  <br><br>
+  <button class="btn-primary" style="width:100%" onclick="doLogin()">LOGIN</button>
+</div>
+
+<div id="app-screen" class="container">
+  <div class="header">
+    <div>
+      <h1>Rajput OSINT</h1>
+      <p class="subtitle">Super Admin Panel</p>
+    </div>
+    <button class="btn-secondary btn-sm" onclick="logout()">LOGOUT</button>
+  </div>
+
+  <div class="card">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;flex-wrap:wrap;gap:8px;">
+      <h2>API Management</h2>
+      <button class="btn-primary" onclick="openAddModal()">+ ADD NEW API</button>
+    </div>
+    <div id="api-list">Loading...</div>
+  </div>
+</div>
+
+<div id="api-modal" class="modal-bg">
+  <div class="modal">
+    <h2 id="api-modal-title">Add New API</h2>
+    <input type="hidden" id="f-id">
+    <label>API Name</label>
+    <input id="f-name" placeholder="DeepOSINT Phone Lookup">
+    <div class="grid-2">
+      <div>
+        <label>Category</label>
+        <input id="f-category" placeholder="phone">
+      </div>
+      <div>
+        <label>Method</label>
+        <select id="f-method">
+          <option>GET</option><option>POST</option>
+        </select>
+      </div>
+    </div>
+    <label>Endpoint URL</label>
+    <input id="f-endpoint" placeholder="https://api.example.com/lookup/">
+    <label>API Key</label>
+    <input id="f-key" type="password" placeholder="secret key">
+    <label>Auth Type</label>
+    <select id="f-auth_type">
+      <option value="query">Query param (key=...)</option>
+      <option value="bearer">Bearer token</option>
+      <option value="header">Custom header</option>
+      <option value="none">None</option>
+    </select>
+    <label>Auth Param / Header Name</label>
+    <input id="f-auth_header" value="key" placeholder="key">
+    <label>Request Params (JSON)</label>
+    <textarea id="f-request_params">{"query": "{{query}}"}</textarea>
+    <label>Headers (JSON)</label>
+    <textarea id="f-headers">{}</textarea>
+    <div class="grid-2">
+      <div>
+        <label>Regular Credit Cost</label>
+        <input id="f-cr" type="number" value="1">
+      </div>
+      <div>
+        <label>Premium Credit Cost</label>
+        <input id="f-cp" type="number" value="1">
+      </div>
+    </div>
+    <label>Timeout (ms)</label>
+    <input id="f-timeout" type="number" value="15000">
+    <label>Enabled</label>
+    <select id="f-enabled">
+      <option value="true">Yes</option>
+      <option value="false">No</option>
+    </select>
+    <div class="modal-actions">
+      <button class="btn-secondary" onclick="closeModal()">CANCEL</button>
+      <button class="btn-primary" onclick="saveApi()">SAVE</button>
+    </div>
+  </div>
+</div>
+
+<div id="test-modal" class="modal-bg">
+  <div class="modal">
+    <h2>Test API</h2>
+    <label>Query</label>
+    <input id="t-query" placeholder="e.g. 919023667098">
+    <div style="margin-top:12px;">
+      <button class="btn-success" onclick="runTest()">RUN TEST</button>
+    </div>
+    <div id="t-result" style="margin-top:16px;"></div>
+    <div class="modal-actions">
+      <button class="btn-secondary" onclick="document.getElementById('test-modal').classList.remove('active')">CLOSE</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const API_BASE = '/api';
+let TOKEN = localStorage.getItem('admin_token') || '';
+let APIS = [];
+
+function toast(msg, isError) {
+  const el = document.createElement('div');
+  el.className = 'toast' + (isError ? ' toast-error' : '');
+  el.textContent = msg;
+  document.body.appendChild(el);
+  setTimeout(() => el.remove(), 3000);
+}
+
+async function api(path, method = 'GET', body) {
+  const res = await fetch(API_BASE + path, {
+    method,
+    headers: {
+      'Content-Type': 'application/json',
+      'Authorization': 'Bearer ' + TOKEN,
+    },
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || 'request failed');
+  return data;
+}
+
+async function doLogin() {
+  const username = document.getElementById('login-user').value.trim();
+  const password = document.getElementById('login-pass').value;
+  if (!username || !password) return toast('fill both fields', true);
+  try {
+    const res = await fetch(API_BASE + '/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username, password }),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'login failed');
+    TOKEN = data.token;
+    localStorage.setItem('admin_token', TOKEN);
+    showApp();
+  } catch (e) { toast(e.message, true); }
+}
+
+function logout() {
+  localStorage.removeItem('admin_token');
+  TOKEN = '';
+  location.reload();
+}
+
+async function showApp() {
+  document.getElementById('login-screen').style.display = 'none';
+  document.getElementById('app-screen').style.display = 'block';
+  await loadApis();
+}
+
+async function loadApis() {
+  try {
+    const data = await api('/apis');
+    APIS = data.apis || [];
+    renderApis();
+  } catch (e) {
+    if (e.message.includes('unauthorized')) { logout(); return; }
+    document.getElementById('api-list').innerHTML = `<p style="color:#f87171">${e.message}</p>`;
+  }
+}
+
+function escapeHtml(s) {
+  return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+function renderApis() {
+  const list = document.getElementById('api-list');
+  if (!APIS.length) {
+    list.innerHTML = '<p style="color:#6b6b85">No APIs yet. Click "+ ADD NEW API".</p>';
+    return;
+  }
+  list.innerHTML = APIS.map(a => `
+    <div class="api-row">
+      <div class="api-row-header">
+        <div>
+          <span class="api-name">${escapeHtml(a.name)}</span>
+          <span class="badge ${a.enabled ? 'badge-on' : 'badge-off'}" style="margin-left:8px;">${a.enabled ? 'ON' : 'OFF'}</span>
+        </div>
+        <span class="api-meta">${escapeHtml(a.category)}</span>
+      </div>
+      <div class="api-meta">${escapeHtml(a.endpoint)}</div>
+      <div class="api-meta">Method: ${escapeHtml(a.method)} · Auth: ${escapeHtml(a.auth_type)} · Key: ${a.key ? '••••••' + a.key.slice(-4) : 'none'}</div>
+      <div class="api-actions">
+        <button class="btn-sm btn-success" onclick="openTestModal('${a.id}')">TEST</button>
+        <button class="btn-sm btn-secondary" onclick="openEditModal('${a.id}')">EDIT</button>
+        <button class="btn-sm btn-secondary" onclick="toggleApi('${a.id}', ${!a.enabled})">${a.enabled ? 'DISABLE' : 'ENABLE'}</button>
+        <button class="btn-sm btn-danger" onclick="deleteApi('${a.id}')">DELETE</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+function openAddModal() {
+  document.getElementById('api-modal-title').textContent = 'Add New API';
+  ['f-id','f-name','f-category','f-endpoint','f-key'].forEach(id => document.getElementById(id).value = '');
+  document.getElementById('f-method').value = 'GET';
+  document.getElementById('f-auth_type').value = 'query';
+  document.getElementById('f-auth_header').value = 'key';
+  document.getElementById('f-request_params').value = '{"query": "{{query}}"}';
+  document.getElementById('f-headers').value = '{}';
+  document.getElementById('f-cr').value = '1';
+  document.getElementById('f-cp').value = '1';
+  document.getElementById('f-timeout').value = '15000';
+  document.getElementById('f-enabled').value = 'true';
+  document.getElementById('api-modal').classList.add('active');
+}
+
+function openEditModal(id) {
+  const a = APIS.find(x => x.id === id);
+  if (!a) return;
+  document.getElementById('api-modal-title').textContent = 'Edit API';
+  document.getElementById('f-id').value = a.id;
+  document.getElementById('f-name').value = a.name;
+  document.getElementById('f-category').value = a.category;
+  document.getElementById('f-endpoint').value = a.endpoint;
+  document.getElementById('f-key').value = '';
+  document.getElementById('f-key').placeholder = a.key ? '(unchanged — leave blank to keep)' : 'no key';
+  document.getElementById('f-method').value = a.method;
+  document.getElementById('f-auth_type').value = a.auth_type;
+  document.getElementById('f-auth_header').value = a.auth_header || 'key';
+  document.getElementById('f-request_params').value = JSON.stringify(a.request_params || {}, null, 2);
+  document.getElementById('f-headers').value = JSON.stringify(a.headers || {}, null, 2);
+  document.getElementById('f-cr').value = a.credit_cost_regular;
+  document.getElementById('f-cp').value = a.credit_cost_premium;
+  document.getElementById('f-timeout').value = a.timeout_ms;
+  document.getElementById('f-enabled').value = String(a.enabled);
+  document.getElementById('api-modal').classList.add('active');
+}
+
+function closeModal() {
+  document.getElementById('api-modal').classList.remove('active');
+}
+
+async function saveApi() {
+  const id = document.getElementById('f-id').value;
+  let request_params, headers;
+  try { request_params = JSON.parse(document.getElementById('f-request_params').value || '{}'); }
+  catch { return toast('request params: invalid JSON', true); }
+  try { headers = JSON.parse(document.getElementById('f-headers').value || '{}'); }
+  catch { return toast('headers: invalid JSON', true); }
+
+  const keyVal = document.getElementById('f-key').value;
+  const payload = {
+    name: document.getElementById('f-name').value.trim(),
+    category: document.getElementById('f-category').value.trim(),
+    endpoint: document.getElementById('f-endpoint').value.trim(),
+    method: document.getElementById('f-method').value,
+    auth_type: document.getElementById('f-auth_type').value,
+    auth_header: document.getElementById('f-auth_header').value.trim(),
+    request_params,
+    headers,
+    credit_cost_regular: parseInt(document.getElementById('f-cr').value) || 1,
+    credit_cost_premium: parseInt(document.getElementById('f-cp').value) || 1,
+    timeout_ms: parseInt(document.getElementById('f-timeout').value) || 15000,
+    enabled: document.getElementById('f-enabled').value === 'true',
+  };
+  if (keyVal) payload.key = keyVal;
+
+  if (!payload.name || !payload.category || !payload.endpoint) {
+    return toast('name, category, endpoint required', true);
+  }
+
+  try {
+    if (id) await api('/apis/' + id, 'PUT', payload);
+    else {
+      if (!payload.key) return toast('api key required for new API', true);
+      await api('/apis', 'POST', payload);
+    }
+    closeModal();
+    toast(id ? 'updated' : 'created');
+    await loadApis();
+  } catch (e) { toast(e.message, true); }
+}
+
+async function toggleApi(id, enabled) {
+  try {
+    await api('/apis/' + id, 'PUT', { enabled });
+    await loadApis();
+    toast(enabled ? 'enabled' : 'disabled');
+  } catch (e) { toast(e.message, true); }
+}
+
+async function deleteApi(id) {
+  if (!confirm('Delete this API?')) return;
+  try {
+    await api('/apis/' + id, 'DELETE');
+    await loadApis();
+    toast('deleted');
+  } catch (e) { toast(e.message, true); }
+}
+
+function openTestModal(id) {
+  document.getElementById('test-modal').classList.add('active');
+  document.getElementById('test-modal').dataset.apiId = id;
+  document.getElementById('t-query').value = '';
+  document.getElementById('t-result').innerHTML = '';
+}
+
+async function runTest() {
+  const id = document.getElementById('test-modal').dataset.apiId;
+  const query = document.getElementById('t-query').value.trim();
+  const resultEl = document.getElementById('t-result');
+  resultEl.innerHTML = '<p style="color:#6b6b85">Running...</p>';
+  try {
+    const res = await api('/apis/' + id + '/test', 'POST', { query });
+    const status = res.error ? '<span style="color:#f87171">FAIL</span>' : '<span style="color:#4ade80">OK</span>';
+    resultEl.innerHTML = `
+      <p style="margin-bottom:8px;">${status} · HTTP ${res.status} · ${res.responseTimeMs}ms</p>
+      ${res.error ? `<p style="color:#f87171;margin-bottom:8px;">${escapeHtml(res.error)}</p>` : ''}
+      <pre>${escapeHtml(JSON.stringify(res.data, null, 2))}</pre>
+    `;
+  } catch (e) {
+    resultEl.innerHTML = `<p style="color:#f87171">${escapeHtml(e.message)}</p>`;
+  }
+}
+
+// boot
+if (TOKEN) showApp();
+</script>
+</body>
+</html>
